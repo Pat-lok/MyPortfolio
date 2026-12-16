@@ -7,7 +7,7 @@
   <title>Saba — 3D Character Animator</title>
   <meta name="description" content="Portfolio of Saba, a 3D character animator bringing characters to life through movement, expression and storytelling.">
 
-  <link rel="icon" type="image/png" href="assets/images/logo.png">
+  <link rel="icon" type="image/png" href="assets/images/head-logo.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,6 +35,7 @@
       <video
         class="hero__video"
         src="https://res.cloudinary.com/uwx7qejc/video/upload/v1797109889/Hero.mp4"
+        poster="assets/images/hero-poster.jpg"
         autoplay
         muted
         loop
@@ -112,10 +113,15 @@
       var video = document.querySelector('.hero__video');
       if (!video) return;
 
+      video.muted = true;
+      video.defaultMuted = true;
+      video.setAttribute('muted', '');
+
       function play() {
+        if (!video.paused) return;
         var attempt = video.play();
         if (attempt && typeof attempt.catch === 'function') {
-          attempt.catch(function () { /* autoplay blocked — poster/background remains */ });
+          attempt.catch(function () { /* autoplay blocked — poster remains */ });
         }
       }
 
@@ -124,9 +130,15 @@
       } else {
         video.addEventListener('loadeddata', play, { once: true });
       }
+      video.addEventListener('canplay', play);
 
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) play();
+      });
+
+      // If the browser blocked autoplay, start on the first interaction.
+      ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach(function (type) {
+        window.addEventListener(type, play, { passive: true });
       });
     })();
   </script>
