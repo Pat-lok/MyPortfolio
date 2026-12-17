@@ -883,6 +883,13 @@ main {
   cursor: grabbing;
 }
 
+/* Game tab: cards wrap onto new rows instead of scrolling sideways. */
+#panel-game .cards-row {
+  flex-wrap: wrap;
+  overflow: visible;
+  row-gap: clamp(20px, 2.2vw, 32px);
+}
+
 /* Card */
 .card {
   position: relative;
