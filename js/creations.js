@@ -42,6 +42,15 @@
     card.classList.toggle('is-loading', !!loading);
   }
 
+  function setImageLoading(card, loading) {
+    if (!card) return;
+    card.classList.toggle('is-image-loading', !!loading);
+    var media = card._media || card.querySelector('.card__media');
+    if (!media) return;
+    if (loading) media.setAttribute('aria-busy', 'true');
+    else media.removeAttribute('aria-busy');
+  }
+
   /* ---------- Tab switching ---------- */
   function activateTab(tab, updateHash) {
     closeExpanded();
@@ -237,6 +246,28 @@
   }
 
   cards.forEach(function (card) {
+    var thumb = card.querySelector('.card__thumb');
+    if (!thumb) return;
+    card._thumb = thumb;
+
+    if (!thumb.complete || !thumb.naturalWidth) {
+      if (!thumb.complete) setImageLoading(card, true);
+      else setImageLoading(card, false);
+    }
+
+    function finishThumb() {
+      if (card.getAttribute('data-kind') === 'gallery' && card._gallery && card._gallery.length) {
+        var current = card._slide;
+        if (card._gallery[current] !== thumb.getAttribute('src')) return;
+      }
+      setImageLoading(card, false);
+    }
+
+    thumb.addEventListener('load', finishThumb);
+    thumb.addEventListener('error', finishThumb);
+  });
+
+  cards.forEach(function (card) {
     if (card.getAttribute('data-kind') !== 'video') return;
 
     card.addEventListener('mouseenter', function () {
@@ -311,13 +342,27 @@
     return true;
   }
 
+  function swapGalleryImage(card, index, img, source) {
+    var url = card._gallery[index];
+    if (source) cacheImageRatio(card, index, source);
+    if (img.getAttribute('src') !== url) img.src = url;
+    if (img.complete && img.naturalWidth) {
+      cacheImageRatio(card, index, img);
+      setImageLoading(card, false);
+      applyGalleryRatio(card, index);
+    }
+  }
+
   function preloadNeighbours(card) {
     var data = card._gallery;
     var count = data ? data.length : 0;
-    if (count < 3) return;
+    if (count < 2) return;
+    if (!card._preloads) card._preloads = [];
     [1, -1].forEach(function (offset) {
       var index = ((card._slide + offset) % count + count) % count;
+      if (index === card._slide || card._preloads[index]) return;
       var preload = new Image();
+      card._preloads[index] = preload;
       preload.addEventListener('load', function () {
         cacheImageRatio(card, index, preload);
         if (expandedCard === card && card._slide === index) applyGalleryRatio(card, index);
@@ -337,13 +382,42 @@
     var media = card._media || card.querySelector('.card__media');
     var img = media.querySelector('.card__thumb');
     var title = card.getAttribute('data-title') || 'Project';
-
-    if (img.getAttribute('src') !== data[index]) {
-      img.src = data[index];
-    }
+    var url = data[index];
+    var currentSrc = img.getAttribute('src');
     img.alt = title + ' — image ' + (index + 1) + ' of ' + count;
 
-    if (img.complete) cacheImageRatio(card, index, img);
+    if (currentSrc === url && img.complete && img.naturalWidth) {
+      cacheImageRatio(card, index, img);
+      setImageLoading(card, false);
+    } else {
+      // Keep the previous frame hidden until the requested image itself is
+      // ready, so a slow "next" never looks like the click did nothing.
+      setImageLoading(card, true);
+      var cached = card._preloads ? card._preloads[index] : null;
+
+      if (cached && cached.complete && cached.naturalWidth) {
+        swapGalleryImage(card, index, img, cached);
+      } else {
+        var seq = (card._loadSeq || 0) + 1;
+        card._loadSeq = seq;
+        var loader = cached && !cached.complete ? cached : new Image();
+        if (!card._preloads) card._preloads = [];
+        card._preloads[index] = loader;
+
+        loader.onload = function () {
+          cacheImageRatio(card, index, loader);
+          if (card._loadSeq !== seq || card._slide !== index) return;
+          swapGalleryImage(card, index, img, loader);
+        };
+        loader.onerror = function () {
+          if (card._loadSeq !== seq || card._slide !== index) return;
+          img.src = url;
+          setImageLoading(card, false);
+        };
+        if (loader.getAttribute('src') !== url) loader.src = url;
+      }
+    }
+
     applyGalleryRatio(card, index);
 
     if (card._dots) {
@@ -369,6 +443,8 @@
       card._gallery = data;
       card._slide = 0;
       card._ratios = [];
+      card._preloads = [];
+      card._loadSeq = 0;
 
       // Every slide records its natural size as it loads, so the expanded
       // media box can take the current image's own aspect ratio.

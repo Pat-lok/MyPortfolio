@@ -949,7 +949,59 @@ main {
 
 .card__thumb {
   z-index: 0;
-  transition: transform 0.45s var(--ease);
+  transition:
+    transform 0.45s var(--ease),
+    opacity 0.24s ease;
+}
+
+/* Image loading: cover the stale frame with a quiet shimmer and a small
+   spinner (no text), then fade the new image in once it has loaded. */
+.card.is-image-loading .card__thumb {
+  opacity: 0;
+  transition: none;
+}
+
+.card.is-image-loading .card__media::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      110deg,
+      #121513 0%,
+      #121513 34%,
+      rgba(151, 196, 1, 0.10) 47%,
+      rgba(237, 239, 236, 0.07) 52%,
+      #121513 66%,
+      #121513 100%
+    );
+  background-size: 220% 100%;
+  background-position: 120% 0;
+  animation: image-shimmer 1.5s linear infinite;
+  pointer-events: none;
+}
+
+.card--gallery.is-image-loading .card__media::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2px solid rgba(237, 239, 236, 0.18);
+  border-top-color: var(--primary-bright);
+  border-radius: 50%;
+  animation: card-spin 0.85s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes image-shimmer {
+  to {
+    background-position: -120% 0;
+  }
 }
 
 /* AR detective thumbnail is stored sideways (portrait file shown rotated
