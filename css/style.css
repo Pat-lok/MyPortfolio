@@ -1574,6 +1574,650 @@ main {
 }
 
 
+/* Project modal
+   ========================================================== */
+html.modal-open,
+body.modal-open {
+  overflow: hidden;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 8, 7, 0.78);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal [hidden] {
+  display: none !important;
+}
+
+.modal__dialog {
+  position: relative;
+  width: min(1031px, 100%);
+  max-height: 100%;
+  padding: 52px 54px;
+  border-radius: 33px;
+  background: #252A27;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(151, 196, 1, 0.35) transparent;
+  animation: modal-dialog-in 0.32s var(--ease) both;
+}
+
+.modal__dialog:focus {
+  outline: none;
+}
+
+.modal__dialog::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal__dialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modal__dialog::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal__dialog:hover::-webkit-scrollbar-thumb {
+  background: rgba(151, 196, 1, 0.4);
+}
+
+@keyframes modal-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal__close {
+  position: absolute;
+  top: 32px;
+  right: 36px;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8E948F;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.modal__close svg {
+  width: 24px;
+  height: 24px;
+}
+
+.modal__close:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+}
+
+.modal__close:focus-visible {
+  outline: 2px solid var(--primary-bright);
+  outline-offset: 2px;
+}
+
+.modal__content {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.modal__top {
+  display: flex;
+  align-items: stretch;
+  gap: 30px;
+}
+
+/* Media area: 545 x 363 desktop */
+.modal__media {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 545px;
+  width: 545px;
+  height: 363px;
+  border-radius: 21px;
+  background: #121513;
+  overflow: hidden;
+}
+
+.modal__video,
+.modal__image {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.modal__video {
+  object-fit: cover;
+  object-position: center;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.modal__media.has-frame .modal__video {
+  opacity: 1;
+}
+
+.modal__media.is-portrait .modal__video {
+  object-fit: contain;
+}
+
+.modal__image {
+  object-fit: contain;
+  object-position: center;
+  background: #121513;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+/* The stale slide stays hidden until the next image has preloaded. */
+.modal__media.is-loading .modal__image {
+  opacity: 0;
+  transition: none;
+}
+
+/* Subtle dark shimmer + spinner while the media is being fetched. */
+.modal__loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  background:
+    linear-gradient(
+      110deg,
+      #121513 0%,
+      #121513 34%,
+      rgba(151, 196, 1, 0.10) 47%,
+      rgba(237, 239, 236, 0.07) 52%,
+      #121513 66%,
+      #121513 100%
+    );
+  background-size: 220% 100%;
+  background-position: 120% 0;
+  animation: image-shimmer 1.5s linear infinite;
+  pointer-events: none;
+}
+
+.modal__media.is-loading .modal__loading,
+.modal__media.is-buffering .modal__loading {
+  display: block;
+}
+
+.modal__spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid rgba(237, 239, 236, 0.18);
+  border-top-color: var(--primary-bright);
+  border-radius: 50%;
+  animation: card-spin 0.85s linear infinite;
+}
+
+/* Draggable seek line, overlaid along the bottom of the media frame
+   (Game videos + Music Video category). */
+.modal__seek {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  left: 14px;
+  z-index: 6;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(13, 15, 14, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.modal__seek .seek-input {
+  --seek: 0%;
+
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.modal__seek .seek-input::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--primary) 0%,
+    var(--primary) var(--seek),
+    #3B423E var(--seek),
+    #3B423E 100%
+  );
+}
+
+.modal__seek .seek-input::-webkit-slider-thumb {
+  width: 11px;
+  height: 11px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 3px rgba(151, 196, 1, 0.2),
+    0 0 8px rgba(151, 196, 1, 0.45);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform 0.2s var(--ease);
+}
+
+.modal__seek .seek-input:hover::-webkit-slider-thumb,
+.modal__seek .seek-input:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+.modal__seek .seek-input::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: #3B423E;
+}
+
+.modal__seek .seek-input::-moz-range-progress {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+
+.modal__seek .seek-input::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 3px rgba(151, 196, 1, 0.2),
+    0 0 8px rgba(151, 196, 1, 0.45);
+}
+
+.modal__seek .seek-input:focus-visible {
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+/* Gallery arrows + dots inside the modal */
+.modal__media .gallery__arrow {
+  display: grid;
+}
+
+.modal__media .gallery__dots {
+  display: flex;
+  bottom: 12px;
+}
+
+/* Info column: 338px, padding 0 8px, gap 20px */
+.modal__info {
+  display: flex;
+  flex: 0 0 338px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  width: 338px;
+  min-width: 0;
+  padding: 0 8px;
+  color: #FFFFFF;
+}
+
+.modal__tag {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 400px;
+  background: #97C401;
+  color: #2F3433;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.modal__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal__title {
+  margin: 0;
+  color: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 27px;
+  overflow-wrap: anywhere;
+}
+
+.modal__desc {
+  margin: 0;
+  color: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.modal__divider {
+  width: 100%;
+  height: 2px;
+  margin: 0;
+  border: 0;
+  background: #2F3433;
+}
+
+.modal__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modal__meta-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  color: #EEEEEE;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.modal__meta-icon {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.modal__meta-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.modal__source {
+  margin: 0;
+  color: #777D78;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 16px;
+}
+
+.modal__source-link {
+  color: #9AA09B;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: rgba(154, 160, 155, 0.5);
+  transition: color 0.2s ease;
+}
+
+.modal__source-link:hover,
+.modal__source-link:focus-visible {
+  color: #FFFFFF;
+}
+
+/* Related projects */
+.modal__related {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  min-width: 0;
+}
+
+.modal__related-title {
+  margin: 0;
+  color: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 27px;
+}
+
+.modal__related-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  margin: -2px -2px -4px;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(151, 196, 1, 0.3) transparent;
+}
+
+.modal__related-row::-webkit-scrollbar {
+  height: 6px;
+}
+
+.modal__related-row::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modal__related-row::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal__related-row:hover::-webkit-scrollbar-thumb {
+  background: rgba(151, 196, 1, 0.4);
+}
+
+.modal__related-card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  width: 168px;
+  height: 110px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #121513;
+  overflow: hidden;
+  cursor: pointer;
+  container-type: size;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.modal__related-card:focus-visible {
+  outline: 2px solid var(--primary-bright);
+  outline-offset: 2px;
+}
+
+.modal__related-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition:
+    transform 0.35s var(--ease),
+    opacity 0.25s ease;
+}
+
+.modal__related-card:hover .modal__related-img {
+  transform: scale(1.06);
+}
+
+.modal__related-img--sideways {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  height: 100%;
+  height: max(100cqw, 214.74cqh);
+  max-width: none;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.modal__related-card:hover .modal__related-img--sideways {
+  transform: translate(-50%, -50%) rotate(-90deg) scale(1.06);
+}
+
+/* Modal responsive */
+@media (max-width: 1120px) {
+  .modal {
+    padding: 18px;
+  }
+
+  .modal__dialog {
+    padding: 38px 32px;
+    border-radius: 28px;
+  }
+
+  .modal__content {
+    gap: 32px;
+  }
+
+  .modal__top {
+    gap: 24px;
+  }
+
+  .modal__media {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 545 / 363;
+  }
+
+  .modal__info {
+    flex: 0 0 clamp(260px, 34%, 338px);
+    width: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .modal {
+    padding: 10px;
+  }
+
+  .modal__dialog {
+    width: 100%;
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 52px 20px 26px;
+    border-radius: 28px;
+  }
+
+  .modal__close {
+    top: 14px;
+    right: 12px;
+  }
+
+  .modal__content {
+    gap: 30px;
+  }
+
+  .modal__top {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .modal__media {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 545 / 363;
+    border-radius: 21px;
+  }
+
+  .modal__info {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    gap: 18px;
+    width: 100%;
+    padding: 0;
+  }
+
+  .modal__tag {
+    display: none;
+  }
+
+  .modal__desc {
+    line-height: 21px;
+  }
+
+  .modal__related {
+    gap: 16px;
+  }
+
+  .modal__related-row {
+    gap: 14px;
+    scroll-snap-type: x proximity;
+  }
+
+  .modal__related-card {
+    flex: 0 0 clamp(112px, 30vw, 132px);
+    width: auto;
+    height: auto;
+    aspect-ratio: 168 / 110;
+    scroll-snap-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal__dialog {
+    animation: none;
+  }
+}
+
 /* 10. About
    ========================================================== */
 .about {
